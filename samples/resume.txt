@@ -1,0 +1,27 @@
+Aarav Sharma
+Final-Year B.Tech Computer Science & Engineering Student | CGPA: 8.4/10
+Expected Graduation: May 2027 | Bengaluru, India
+
+EDUCATION
+B.Tech in Computer Science and Engineering, Visvesvaraya Technological University (2023 - 2027)
+Relevant Coursework: Data Structures & Algorithms, Object-Oriented Programming (OOP), Database Management Systems (DBMS), Operating Systems, Computer Networks.
+
+TECHNICAL SKILLS
+Languages: Python, JavaScript, SQL, C++
+Frameworks & Libraries: FastAPI, React, Tailwind CSS, Express.js
+Databases & Tools: PostgreSQL, Git, GitHub, Postman
+Cloud & DevOps (Mentioned): Docker, Redis, AWS
+
+PROJECTS
+1. CampusConnect - Student Placement & Event Portal
+- Built a full-stack web portal using React and FastAPI with RESTful APIs for student profile management and event registration.
+- Designed relational schemas in PostgreSQL and implemented JWT-based role authentication.
+- Collaborated with a 3-member team using Git and GitHub pull requests.
+
+2. SmartExpense - Personal Budget Tracker API
+- Developed a backend expense tracking service in Python using FastAPI and SQLAlchemy ORM.
+- Added automated unit tests using Pytest for expense categorization and monthly summary endpoints.
+
+CERTIFICATIONS & ACHIEVEMENTS
+- Solved 250+ Data Structures and Algorithms problems on LeetCode.
+- Completed "Introduction to Cloud Computing" online audit course (no hands-on deployment project).

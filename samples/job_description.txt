@@ -1,0 +1,15 @@
+Role: Software Development Engineer - Backend / Full-Stack (University Graduate 2027)
+
+About the Role:
+We are looking for final-year engineering students passionate about building scalable web applications and reliable backend services.
+
+Mandatory Technical Requirements:
+- Core Technical Skills: Python, SQL, REST API design, Git, Docker
+- Framework Knowledge: FastAPI or Django, React
+- Technical Fundamentals: Data Structures & Algorithms, Object-Oriented Programming (OOP), Database Management Systems (DBMS)
+- Project Expectations: At least 2 end-to-end software projects demonstrating backend API development, database modeling, and version control workflows.
+
+Preferred / Good-to-Have Skills:
+- Redis caching
+- AWS cloud deployment (EC2 / S3)
+- CI/CD with GitHub Actions
