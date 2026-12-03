@@ -1098,18 +1098,39 @@ def render_markdown_report(
 
 
 def _pdf_safe_text(value: str) -> str:
-    """Normalize Unicode punctuation into Latin-1 safe text for built-in PDF fonts."""
+    """Normalize Unicode punctuation and dashes into Latin-1 safe text for built-in PDF fonts."""
     replacements = {
-        "\u2014": "-",
+        "\u2010": "-",
+        "\u2011": "-",
+        "\u2012": "-",
         "\u2013": "-",
+        "\u2014": "-",
+        "\u2015": "-",
+        "\u2212": "-",
+        "\u2043": "-",
+        "\u00ad": "-",
         "\u2018": "'",
         "\u2019": "'",
+        "\u201a": "'",
+        "\u201b": "'",
         "\u201c": '"',
         "\u201d": '"',
+        "\u201e": '"',
         "\u2022": "-",
+        "\u25cf": "-",
+        "\u00b7": "-",
         "\u2026": "...",
         "\u00a0": " ",
+        "\u2009": " ",
+        "\u202f": " ",
+        "\u200b": "",
+        "\u200c": "",
+        "\u200d": "",
+        "\ufeff": "",
         "\u2192": "->",
+        "\u2248": "~",
+        "\u2265": ">=",
+        "\u2264": "<=",
     }
     text = value or ""
     for src, dst in replacements.items():
@@ -1139,24 +1160,36 @@ def render_pdf_report(report: PlacementReadinessReport) -> bytes:
     pdf.set_auto_page_break(auto=True, margin=16)
     pdf.add_page()
 
-    # Header band (Navy)
+    # Header band (Navy + Teal accent rule)
     pdf.set_fill_color(15, 23, 42)
-    pdf.rect(0, 0, 210, 28, style="F")
+    pdf.rect(0, 0, 210, 34, style="F")
+    pdf.set_fill_color(13, 148, 136)
+    pdf.rect(0, 34, 210, 1.5, style="F")
+    # Reset fill/draw colors so subsequent tables never inherit dark navy fills
+    pdf.set_fill_color(255, 255, 255)
+    pdf.set_draw_color(203, 213, 225)
+
     pdf.set_text_color(255, 255, 255)
-    pdf.set_font("Helvetica", "B", 16)
-    pdf.set_xy(12, 7)
-    pdf.cell(0, 8, "PlaceReady AI - Placement Readiness Report", new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font("Helvetica", "", 10)
-    pdf.set_x(12)
-    pdf.cell(
-        0,
-        6,
-        _pdf_safe_text(f"Target Role: {report.role_title}  |  Generated: {report.generated_at}"),
+    pdf.set_font("Helvetica", "B", 15)
+    pdf.set_xy(10, 6)
+    pdf.cell(190, 7, "PlaceReady AI - Placement Readiness Report", new_x="LMARGIN", new_y="NEXT")
+
+    pdf.set_font("Helvetica", "", 9.5)
+    pdf.set_text_color(226, 232, 240)
+    pdf.set_x(10)
+    pdf.multi_cell(
+        190,
+        4.8,
+        _pdf_safe_text(f"Target Role: {report.role_title}"),
         new_x="LMARGIN",
         new_y="NEXT",
     )
+    pdf.set_font("Helvetica", "", 8.5)
+    pdf.set_text_color(153, 246, 228)
+    pdf.set_x(10)
+    pdf.cell(190, 4.5, _pdf_safe_text(f"Generated: {report.generated_at}"), new_x="LMARGIN", new_y="NEXT")
 
-    pdf.set_y(34)
+    pdf.set_y(41)
     pdf.set_text_color(15, 23, 42)
 
     def _mc(text: str, h: float = 5.0, wrapmode: str = "WORD") -> None:
@@ -1168,52 +1201,84 @@ def render_pdf_report(report: PlacementReadinessReport) -> bytes:
             new_x="LMARGIN",
             new_y="NEXT",
             wrapmode=wrapmode,
+            align="L",
         )
 
-    def _section_title(title: str) -> None:
-        if pdf.will_page_break(22):
+    def _section_title(title: str, min_space: float = 38.0) -> None:
+        if pdf.will_page_break(min_space):
             pdf.add_page()
         pdf.ln(3)
         pdf.set_x(pdf.l_margin)
-        pdf.set_font("Helvetica", "B", 12)
+        pdf.set_font("Helvetica", "B", 11.5)
         pdf.set_text_color(30, 58, 138)
-        pdf.cell(pdf.epw, 7, _pdf_safe_text(title), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(pdf.epw, 6.5, _pdf_safe_text(title), new_x="LMARGIN", new_y="NEXT")
         pdf.set_draw_color(13, 148, 136)
         pdf.line(pdf.l_margin, pdf.get_y(), 200, pdf.get_y())
-        pdf.ln(2)
+        pdf.set_draw_color(203, 213, 225)
+        pdf.ln(2.5)
         pdf.set_text_color(15, 23, 42)
 
     header_style = FontFace(emphasis="BOLD", color=(255, 255, 255), fill_color=(15, 23, 42))
 
-    # Score summary
+    # Score summary box
     score = report.readiness_score
-    pdf.set_font("Helvetica", "B", 13)
-    _mc(f"Readiness Alignment Score: {score.total_score:.1f} / 100  ({score.readiness_band})", h=7.0)
-    pdf.set_font("Helvetica", "I", 9)
-    pdf.set_text_color(71, 85, 105)
-    _mc(score.disclaimer, h=5.0)
+    box_top = pdf.get_y()
+    pdf.set_fill_color(240, 253, 250)
+    pdf.set_draw_color(13, 148, 136)
+    pdf.rect(pdf.l_margin, box_top, pdf.epw, 20, style="DF")
+    pdf.set_fill_color(255, 255, 255)
+    pdf.set_draw_color(203, 213, 225)
+
+    pdf.set_xy(pdf.l_margin + 3, box_top + 2.5)
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.set_text_color(15, 23, 42)
+    pdf.cell(
+        pdf.epw - 6,
+        6,
+        _pdf_safe_text(
+            f"Readiness Alignment Score: {score.total_score:.1f} / 100  -  {score.readiness_band}"
+        ),
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+    pdf.set_x(pdf.l_margin + 3)
+    pdf.set_font("Helvetica", "I", 8.5)
+    pdf.set_text_color(51, 65, 85)
+    pdf.multi_cell(
+        pdf.epw - 6,
+        4.2,
+        _pdf_safe_text(score.disclaimer),
+        new_x="LMARGIN",
+        new_y="NEXT",
+        align="L",
+    )
+    pdf.set_y(box_top + 23)
     pdf.set_text_color(15, 23, 42)
 
     if report.warnings:
-        _section_title("Validation & Security Notices")
-        pdf.set_font("Helvetica", "", 9.5)
+        _section_title("Validation & Security Notices", min_space=24.0)
+        pdf.set_font("Helvetica", "", 9.0)
         for warning in report.warnings:
-            _mc(f"- {warning}", h=5.0)
+            _mc(f"- {warning}", h=4.8)
 
     # Rubric Breakdown Table (all 7 columns)
-    _section_title("Deterministic Score Breakdown")
-    pdf.set_font("Helvetica", "I", 9)
-    _mc(score.normalization_note, h=5.0)
+    _section_title("Deterministic Score Breakdown", min_space=48.0)
+    pdf.set_font("Helvetica", "I", 8.5)
+    pdf.set_text_color(71, 85, 105)
+    _mc(score.normalization_note, h=4.5)
+    pdf.set_text_color(15, 23, 42)
     pdf.ln(1.5)
     pdf.set_font("Helvetica", "", 8.0)
+    pdf.set_fill_color(255, 255, 255)
     with pdf.table(
-        col_widths=(38, 21, 13, 20, 16, 17, 65),
+        col_widths=(36, 19, 13, 19, 15, 16, 72),
         headings_style=header_style,
         repeat_headings=1,
+        text_align="LEFT",
         cell_fill_color=(248, 250, 252),
         cell_fill_mode="ROWS",
-        line_height=4.5,
-        padding=1.5,
+        line_height=4.4,
+        padding=1.8,
     ) as table:
         hdr = table.row()
         for col_name in ("Category", "Applicable", "Base", "Max Marks", "Earned", "Mastery", "Details"):
@@ -1229,16 +1294,18 @@ def render_pdf_report(report: PlacementReadinessReport) -> bytes:
             row.cell(_pdf_safe_text(cat.explanation))
 
     # Skill Comparison Table (all 6 columns)
-    _section_title("Detailed Skill Comparison & Evidence")
+    _section_title("Detailed Skill Comparison & Evidence", min_space=48.0)
     pdf.set_font("Helvetica", "", 8.0)
+    pdf.set_fill_color(255, 255, 255)
     with pdf.table(
-        col_widths=(28, 24, 22, 32, 28, 56),
+        col_widths=(26, 23, 21, 32, 28, 60),
         headings_style=header_style,
         repeat_headings=1,
+        text_align="LEFT",
         cell_fill_color=(248, 250, 252),
         cell_fill_mode="ROWS",
-        line_height=4.5,
-        padding=1.5,
+        line_height=4.4,
+        padding=1.8,
     ) as table:
         hdr = table.row()
         for col_name in ("Skill", "Category", "Requirement", "Status", "Matched Project", "Supporting Evidence"):
@@ -1255,62 +1322,74 @@ def render_pdf_report(report: PlacementReadinessReport) -> bytes:
     # Gaps
     gap = report.skill_gap_analysis
     if gap.core_competency_gaps or gap.framework_depth_gaps or gap.missing_project_proof:
-        _section_title("Core, Framework & Project Evidence Gaps")
+        _section_title("Core, Framework & Project Evidence Gaps", min_space=36.0)
         for label, entries in [
             ("Core Competency Gaps", gap.core_competency_gaps),
             ("Framework Depth Gaps", gap.framework_depth_gaps),
             ("Missing Project Evidence", gap.missing_project_proof),
         ]:
             if entries:
-                if pdf.will_page_break(14):
+                if pdf.will_page_break(18):
                     pdf.add_page()
                 pdf.set_font("Helvetica", "B", 9.5)
+                pdf.set_text_color(15, 23, 42)
                 _mc(label, h=5.5)
-                pdf.set_font("Helvetica", "", 9)
+                pdf.set_font("Helvetica", "", 8.8)
+                pdf.set_text_color(51, 65, 85)
                 for entry in entries:
-                    _mc(f"  - {entry}", h=4.5)
+                    _mc(f"  - {entry}", h=4.4)
+                pdf.ln(1)
+        pdf.set_text_color(15, 23, 42)
 
     # 7-Day Plan
-    _section_title("7-Day Personalized Revision Roadmap")
+    _section_title("7-Day Personalized Revision Roadmap", min_space=38.0)
     for day in report.seven_day_plan:
+        if pdf.will_page_break(26):
+            pdf.add_page()
+        pdf.set_font("Helvetica", "B", 9.5)
+        pdf.set_text_color(15, 23, 42)
+        _mc(f"Day {day.day}: {day.topic} ({day.study_duration})", h=5.2)
+        pdf.set_font("Helvetica", "", 8.8)
+        pdf.set_text_color(51, 65, 85)
+        _mc(f"  Objective: {day.learning_objective}", h=4.4)
+        _mc(f"  Exercise: {day.practical_exercise}", h=4.4)
+        _mc(f"  Outcome: {day.expected_outcome}", h=4.4)
+        pdf.ln(1.5)
+    pdf.set_text_color(15, 23, 42)
+
+    # 5 Interview Questions
+    _section_title("5 Tailored Technical Interview Questions", min_space=36.0)
+    for q in report.interview_questions:
         if pdf.will_page_break(24):
             pdf.add_page()
         pdf.set_font("Helvetica", "B", 9.5)
-        _mc(f"Day {day.day}: {day.topic} ({day.study_duration})", h=5.5)
-        pdf.set_font("Helvetica", "", 9)
-        _mc(f"  Objective: {day.learning_objective}", h=4.5)
-        _mc(f"  Exercise: {day.practical_exercise}", h=4.5)
-        _mc(f"  Outcome: {day.expected_outcome}", h=4.5)
-        pdf.ln(1)
-
-    # 5 Interview Questions
-    _section_title("5 Tailored Technical Interview Questions")
-    for q in report.interview_questions:
-        if pdf.will_page_break(22):
-            pdf.add_page()
-        pdf.set_font("Helvetica", "B", 9.5)
+        pdf.set_text_color(15, 23, 42)
         _mc(f"Q{q.number}. {q.question}", h=5.0)
-        pdf.set_font("Helvetica", "", 9)
-        _mc(f"  Focus: {q.focus_area} | Why Asked: {q.rationale}", h=4.5)
-        _mc(f"  Tip: {q.preparation_tip}", h=4.5)
-        pdf.ln(1)
+        pdf.set_font("Helvetica", "", 8.8)
+        pdf.set_text_color(51, 65, 85)
+        _mc(f"  Focus: {q.focus_area} | Why Asked: {q.rationale}", h=4.4)
+        _mc(f"  Tip: {q.preparation_tip}", h=4.4)
+        pdf.ln(1.5)
+    pdf.set_text_color(15, 23, 42)
 
     # Learning Resources
-    _section_title("Curated Search Queries (Official Docs & Free Tutorials)")
+    _section_title("Curated Search Queries (Official Docs & Free Tutorials)", min_space=34.0)
     if report.learning_resources:
         for res in report.learning_resources:
-            if pdf.will_page_break(20):
+            if pdf.will_page_break(22):
                 pdf.add_page()
-            pdf.set_font("Helvetica", "B", 9)
-            _mc(f"{res.skill} ({res.priority})", h=5.0)
-            pdf.set_font("Helvetica", "", 8.5)
-            pdf.set_text_color(13, 148, 136)
-            _mc(f"  Docs: {res.official_docs_search_url}", h=4.5, wrapmode="CHAR")
-            _mc(f"  Tutorials: {res.free_tutorial_search_url}", h=4.5, wrapmode="CHAR")
-            _mc(f"  Videos: {res.video_tutorial_search_url}", h=4.5, wrapmode="CHAR")
+            pdf.set_font("Helvetica", "B", 9.0)
             pdf.set_text_color(15, 23, 42)
+            _mc(f"{res.skill} ({res.priority})", h=5.0)
+            pdf.set_font("Helvetica", "", 8.2)
+            pdf.set_text_color(13, 148, 136)
+            _mc(f"  Docs: {res.official_docs_search_url}", h=4.2, wrapmode="CHAR")
+            _mc(f"  Tutorials: {res.free_tutorial_search_url}", h=4.2, wrapmode="CHAR")
+            _mc(f"  Videos: {res.video_tutorial_search_url}", h=4.2, wrapmode="CHAR")
+            pdf.ln(1)
+        pdf.set_text_color(15, 23, 42)
     else:
-        pdf.set_font("Helvetica", "", 9)
+        pdf.set_font("Helvetica", "", 9.0)
         _mc("No missing skills detected.", h=5.0)
 
     return bytes(pdf.output())
