@@ -395,16 +395,20 @@ def call_groq_structured(
 
     while True:
         try:
-            completion = client.chat.completions.create(
-                model=model_name,
-                messages=[
+            create_kwargs: dict[str, Any] = {
+                "model": model_name,
+                "messages": [
                     {"role": "system", "content": active_system_prompt},
                     {"role": "user", "content": user_prompt},
                 ],
-                temperature=0.1,
-                max_completion_tokens=8192,
-                response_format=response_format,
-            )
+                "temperature": 0.1,
+                "max_completion_tokens": 3072,
+                "response_format": response_format,
+            }
+            if "gpt-oss" in model_name.lower():
+                create_kwargs["reasoning_effort"] = "low"
+
+            completion = client.chat.completions.create(**create_kwargs)
             break
         except AuthenticationError as exc:
             raise AgentExecutionError(
@@ -412,13 +416,30 @@ def call_groq_structured(
                 error_code="AUTH_ERROR",
             ) from exc
         except RateLimitError as exc:
+            retry_after_hdr = None
+            resp = getattr(exc, "response", None)
+            if resp is not None and getattr(resp, "headers", None):
+                retry_after_hdr = resp.headers.get("retry-after")
+
             if not rate_limit_retried:
                 rate_limit_retried = True
                 if rate_limit_retry_delay > 0:
-                    time.sleep(rate_limit_retry_delay)
+                    wait_s = rate_limit_retry_delay
+                    if retry_after_hdr:
+                        try:
+                            wait_s = min(max(float(retry_after_hdr) + 0.5, wait_s), 12.0)
+                        except ValueError:
+                            pass
+                    time.sleep(wait_s)
                 continue
+
+            wait_hint = (
+                f" Please wait ~{int(float(retry_after_hdr)) + 1} seconds and try again."
+                if retry_after_hdr and retry_after_hdr.replace(".", "", 1).isdigit()
+                else " Please wait 15-30 seconds and try again."
+            )
             raise AgentExecutionError(
-                "Groq free-tier rate limit or quota reached. Please wait 15-30 seconds and try again.",
+                f"Groq free-tier rate limit or quota reached.{wait_hint}",
                 error_code="RATE_LIMIT",
             ) from exc
         except (APITimeoutError, APIConnectionError) as exc:
